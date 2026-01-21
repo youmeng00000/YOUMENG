@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>广告收益游戏 - 离线版</title>
+    <style>
+        /* 你的CSS样式 */
+    </style>
+    
+    <!-- 不加载任何外部SDK -->
+</head>
+<body>
+    <!-- 你的HTML内容 -->
+    
+    <script>
+        // ========== 离线模拟Unity SDK ==========
+        console.log('🔌 离线模式 - 完全模拟Unity Ads');
+        
+        // 创建模拟的unityads对象
+        window.unityads = {
+            // 模拟初始化
+            init: function(gameId, options) {
+                console.log(`🎮 模拟Unity初始化: ${gameId}`);
+                
+                setTimeout(() => {
+                    if (options && options.onInitialized) {
+                        options.onInitialized();
+                    }
+                    console.log('✅ 模拟Unity初始化成功');
+                }, 500);
+                
+                return true;
+            },
+            
+            // 模拟展示广告
+            show: function(adUnitId, options) {
+                console.log(`🎬 模拟广告展示: ${adUnitId}`);
+                
+                // 创建模拟广告界面
+                showMockAdUI(adUnitId, options);
+                
+                return true;
+            },
+            
+            // 模拟广告就绪检查
+            isReady: function(adUnitId) {
+                return true;
+            }
+        };
+        
+        // 显示模拟广告界面
+        function showMockAdUI(adUnitId, options) {
+            // 创建遮罩层
+            const overlay = document.createElement('div');
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                z-index: 9999;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            `;
+            
+            // 创建广告内容
+            const adContent = document.createElement('div');
+            adContent.style.cssText = `
+                background: white;
+                border-radius: 15px;
+                padding: 30px;
+                text-align: center;
+                max-width: 400px;
+                width: 90%;
+            `;
+            
+            adContent.innerHTML = `
+                <h2>🎬 模拟广告展示</h2>
+                <p>广告单元: ${adUnitId}</p>
+                <p>这是模拟广告界面</p>
+                <p>在真实环境中这里会显示Unity Ads视频</p>
+                <div style="margin: 20px 0; padding: 20px; background: #f0f0f0; border-radius: 10px;">
+                    <p>⏳ 广告倒计时: <span id="countdown">5</span>秒</p>
+                </div>
+                <button id="skipBtn" style="background: #666; color: white; border: none; padding: 10px 20px; border-radius: 5px; margin-right: 10px;">跳过广告</button>
+                <button id="completeBtn" style="background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 5px;">观看完成</button>
+            `;
+            
+            overlay.appendChild(adContent);
+            document.body.appendChild(overlay);
+            
+            // 倒计时
+            let countdown = 5;
+            const countdownEl = document.getElementById('countdown');
+            const countdownInterval = setInterval(() => {
+                countdown--;
+                countdownEl.textContent = countdown;
+                if (countdown <= 0) {
+                    clearInterval(countdownInterval);
+                    document.getElementById('completeBtn').click();
+                }
+            }, 1000);
+            
+            // 跳过按钮
+            document.getElementById('skipBtn').onclick = function() {
+                clearInterval(countdownInterval);
+                document.body.removeChild(overlay);
+                if (options && options.onClosed) {
+                    options.onClosed({ completed: false });
+                }
+            };
+            
+            // 完成按钮
+            document.getElementById('completeBtn').onclick = function() {
+                clearInterval(countdownInterval);
+                document.body.removeChild(overlay);
+                if (options && options.onClosed) {
+                    options.onClosed({ completed: true });
+                }
+            };
+        }
+        
+        // ========== 你的游戏配置 ==========
+        const CONFIG = {
+            unityGameId: '6028834',
+            adUnits: {
+                rewarded1: 'youmeng1',
+                rewarded2: 'youmeng2',  
+                rewarded3: 'youmeng3'
+            },
+            testMode: true,
+            adCooldown: 30,
+            baseEarnings: 0.35
+        };
+        
+        // ========== 游戏数据 ==========
+        let gameData = {
+            impressions: 0,
+            clicks: 0,
+            todayEarnings: 0,
+            totalEarnings: 0,
+            adCooldowns: [0, 0, 0],
+            adEarnings: [0, 0, 0]
+        };
+        
+        // ========== 初始化游戏 ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🎮 离线广告游戏加载');
+            console.log('📱 Unity Game ID:', CONFIG.unityGameId);
+            console.log('🔧 测试模式:', CONFIG.testMode);
+            console.log('🎯 广告单元:', CONFIG.adUnits);
+            
+            // 初始化模拟Unity
+            unityads.init(CONFIG.unityGameId, {
+                testMode: CONFIG.testMode,
+                onInitialized: function() {
+                    console.log('✅ 游戏就绪');
+                    loadGameData();
+                    updateCooldownDisplay();
+                }
+            });
+            
+            // 加载本地数据
+            function loadGameData() {
+                try {
+                    const saved = localStorage.getItem('adGameData');
+                    if (saved) {
+                        gameData = JSON.parse(saved);
+                        updateStats();
+                    }
+                } catch (error) {
+                    console.log('加载失败:', error);
+                }
+            }
+            
+            // ... 你的其余游戏代码（showAd, updateStats等）保持不变 ...
+            // 只需要确保使用 window.showAd = function() {...}
+        });
+        
+        // ========== 广告展示函数 ==========
+        window.showAd = async function(adIndex) {
+            adIndex = parseInt(adIndex);
+            if (isNaN(adIndex) || adIndex < 1 || adIndex > 3) return;
+            
+            const adId = adIndex - 1;
+            
+            if (gameData.adCooldowns[adId] > 0) {
+                alert(`广告冷却中，请等待 ${gameData.adCooldowns[adId]} 秒`);
+                return;
+            }
+            
+            const btn = document.getElementById(`btn${adIndex}`);
+            const statusEl = document.getElementById(`status${adIndex}`);
+            const originalText = btn.innerHTML;
+            
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '⏳ 广告加载中...';
+                statusEl.innerHTML = '⏳ 广告加载中...';
+                statusEl.style.color = '#2196F3';
+                
+                let adUnitId;
+                switch(adIndex) {
+                    case 1: adUnitId = CONFIG.adUnits.rewarded1; break;
+                    case 2: adUnitId = CONFIG.adUnits.rewarded2; break;
+                    case 3: adUnitId = CONFIG.adUnits.rewarded3; break;
+                    default: adUnitId = CONFIG.adUnits.rewarded1;
+                }
+                
+                // 使用模拟广告
+                const result = await new Promise((resolve) => {
+                    unityads.show(adUnitId, {
+                        onClosed: (result) => {
+                            if (result && result.completed) {
+                                resolve({
+                                    success: true,
+                                    earnings: CONFIG.baseEarnings,
+                                    currency: 'USD',
+                                    isRealAd: false
+                                });
+                            } else {
+                                resolve({
+                                    success: false,
+                                    message: '广告未完成'
+                                });
+                            }
+                        }
+                    });
+                });
+                
+                if (result.success) {
+                    gameData.impressions++;
+                    gameData.clicks++;
+                    gameData.todayEarnings += result.earnings;
+                    gameData.totalEarnings += result.earnings;
+                    gameData.adEarnings[adId] += result.earnings;
+                    gameData.adCooldowns[adId] = CONFIG.adCooldown;
+                    
+                    updateStats();
+                    
+                    statusEl.innerHTML = `✅ 模拟广告 +$${result.earnings} 收益！`;
+                    statusEl.style.color = '#4CAF50';
+                    statusEl.style.fontWeight = 'bold';
+                    
+                } else {
+                    statusEl.innerHTML = `❌ ${result.message}`;
+                    statusEl.style.color = '#f44336';
+                }
+                
+            } catch (error) {
+                console.error('广告异常:', error);
+                statusEl.innerHTML = '❌ 广告加载失败';
+                statusEl.style.color = '#f44336';
+            } finally {
+                setTimeout(() => {
+                    if (gameData.adCooldowns[adId] === 0) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                    }
+                }, 1000);
+            }
+        };
+        
+        // ... 其余辅助函数（updateStats, updateCooldownDisplay等）保持不变 ...
+    </script>
+</body>
+</html>
